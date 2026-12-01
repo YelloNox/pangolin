@@ -68,12 +68,7 @@ import {
 } from "#dynamic/lib/checkOrgAccessPolicy";
 import { logRequestAudit } from "./logRequestAudit";
 import { logAccessAudit } from "#dynamic/lib/logAccessAudit";
-import {
-    isAllCountriesSelector,
-    isCountryListMatch,
-    isIpInRegion,
-    parseCountryCodeList
-} from "@server/lib/resourceRuleMatchers";
+import { isCountryInRegion } from "@server/lib/regionMatch";
 import { localCache } from "#dynamic/lib/cache";
 import { APP_VERSION } from "@server/lib/consts";
 import { isLicensedOrSubscribed } from "#dynamic/lib/isLicencedOrSubscribed";
@@ -1803,6 +1798,17 @@ async function isIpInAsn(
         `ASN check: IP ASN ${ipAsn} ${match ? "matches" : "does not match"} rule ASN ${checkAsnNumber}`
     );
 
+    return match;
+}
+
+async function isIpInRegion(
+    ipCountryCode: string | undefined,
+    checkRegionCode: string
+): Promise<boolean> {
+    const match = isCountryInRegion(ipCountryCode, checkRegionCode);
+    logger.debug(
+        `Country ${ipCountryCode} is ${match ? "" : "not "}in region ${checkRegionCode}`
+    );
     return match;
 }
 
