@@ -69,6 +69,11 @@ import {
 import { logRequestAudit } from "./logRequestAudit";
 import { logAccessAudit } from "#dynamic/lib/logAccessAudit";
 import { isCountryInRegion } from "@server/lib/regionMatch";
+import {
+    isAllCountriesSelector,
+    isCountryListMatch,
+    parseCountryCodeList
+} from "@server/lib/resourceRuleMatchers";
 import { localCache } from "#dynamic/lib/cache";
 import { APP_VERSION } from "@server/lib/consts";
 import { isLicensedOrSubscribed } from "#dynamic/lib/isLicencedOrSubscribed";
@@ -246,7 +251,9 @@ export async function verifyResourceSession(
                   pincode: ResourcePincode | ResourcePolicyPincode | null;
                   password: ResourcePassword | ResourcePolicyPassword | null;
                   headerAuth:
-                      ResourceHeaderAuth | ResourcePolicyHeaderAuth | null;
+                      | ResourceHeaderAuth
+                      | ResourcePolicyHeaderAuth
+                      | null;
                   headerAuthExtendedCompatibility: ResourceHeaderAuthExtendedCompatibility | null;
                   applyRules: boolean | null;
                   sso: boolean | null;
