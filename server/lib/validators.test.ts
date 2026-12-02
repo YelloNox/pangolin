@@ -8,7 +8,7 @@ import {
     normalizeRuleValue,
     parseHttpMethodList
 } from "./validators";
-import { test } from "node:test";
+import { assert, test } from "node:test";
 import assert from "node:assert/strict";
 
 test("domain validation", () => {
@@ -338,45 +338,46 @@ test("URL pattern validation", () => {
     );
 });
 
+test("resource rule normalization", () => {
     // Country list validation. "ALL" is a selector for every country, so it is
     // only accepted on its own: "ALL,DE,US" matches every address and turns a
     // COUNTRY_IS_NOT rule into a no-op that blocks nobody.
-    assertEquals(
+    assert.equal(
         isValidCountryList("DE,US"),
         true,
         "Multi-country list should be valid"
     );
-    assertEquals(
+    assert.equal(
         isValidCountryList(" de , us "),
         true,
         "Country list should tolerate case and whitespace"
     );
-    assertEquals(
+    assert.equal(
         isValidCountryList("ALL"),
         true,
         "ALL on its own should be valid"
     );
-    assertEquals(
+    assert.equal(
         isValidCountryList("ALL,DE,US"),
         false,
         "ALL combined with specific countries should be invalid"
     );
-    assertEquals(
+    assert.equal(
         isValidCountryList("DE,ALL"),
         false,
         "ALL combined in any position should be invalid"
     );
-    assertEquals(
+    assert.equal(
         isValidCountryList("DE,XX"),
         false,
         "Unknown country code should be invalid"
     );
-    assertEquals(
+    assert.equal(
         isValidCountryList(""),
         false,
         "Empty country list should be invalid"
     );
-    assertEquals(
+    assert.equal(
         getResourceRuleValueValidationError("COUNTRY_IS_NOT", "ALL,DE,US"),
         "Invalid country code list provided",
         "The API should reject ALL combined with specific countries"
@@ -384,33 +385,33 @@ test("URL pattern validation", () => {
 
     // Canonical country value: uppercase, deduped, in COUNTRIES order, and with
     // a stray ALL dropped so a value saved by the old picker reads as intended.
-    assertEquals(
+    assert.equal(
         normalizeCountryList("us, de"),
         "DE,US",
         "Country list should normalize to a stable order"
     );
-    assertEquals(
+    assert.equal(
         normalizeCountryList("DE,US,DE"),
         "DE,US",
         "Duplicate country codes should be removed"
     );
-    assertEquals(
+    assert.equal(
         normalizeCountryList("ALL,DE,US"),
         "DE,US",
         "A stray ALL should be dropped in favour of the specific codes"
     );
-    assertEquals(
+    assert.equal(
         normalizeCountryList("ALL"),
         "ALL",
         "ALL on its own should be preserved"
     );
 
-    assertEquals(
+    assert.equal(
         normalizeRegionList("155,154"),
         "154,155",
         "Region list should normalize to the order REGIONS declares"
     );
-    assertEquals(
+    assert.equal(
         normalizeRegionList("150, 002"),
         "002,150",
         "Region list should tolerate whitespace and normalize order"
@@ -418,44 +419,34 @@ test("URL pattern validation", () => {
 
     // A hand-entered ASN number is stored in the same shape the picker stores,
     // so the row renders the ASN name instead of "Custom".
-    assertEquals(
+    assert.equal(
         normalizeRuleValue("ASN", "15169"),
         "AS15169",
         "A bare ASN number should gain the AS prefix"
     );
-    assertEquals(
+    assert.equal(
         normalizeRuleValue("ASN", " as15169 "),
         "AS15169",
         "An ASN with prefix, case and whitespace should canonicalize"
     );
-    assertEquals(
+    assert.equal(
         normalizeRuleValue("ASN", "ALL"),
         "ALL",
         "The ALL ASN selector should be preserved"
     );
-    assertEquals(
+    assert.equal(
         normalizeRuleValue("COUNTRY_IS_NOT", "us, de"),
         "DE,US",
         "normalizeRuleValue should route country rules to the country list"
     );
-    assertEquals(
+    assert.equal(
         normalizeRuleValue("METHOD", " get ,post "),
         "GET,POST",
         "normalizeRuleValue should route method rules to the method list"
     );
-    assertEquals(
+    assert.equal(
         normalizeRuleValue("PATH", "/Foo/Bar"),
         "/Foo/Bar",
         "Path values should pass through untouched"
     );
-
-    console.log("All tests passed!");
-}
-
-// Run all tests
-try {
-    runTests();
-} catch (error) {
-    console.error("Test failed:", error);
-    process.exit(1);
-}
+});
