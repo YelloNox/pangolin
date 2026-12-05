@@ -164,7 +164,9 @@ export async function updatePublicResources(
             ) {
                 const localTargetError = localSiteTargetError(
                     targetData.hostname,
-                    serverConfig.getRawConfig().server.internal_hostname
+                    serverConfig.getRawConfig().server.internal_hostname,
+                    serverConfig.getRawConfig().flags
+                        ?.allow_local_site_internal_targets
                 );
                 if (localTargetError) {
                     throw new Error(
@@ -874,7 +876,10 @@ export async function updatePublicResources(
                     ) {
                         const localTargetError = localSiteTargetError(
                             targetData.hostname,
-                            serverConfig.getRawConfig().server.internal_hostname
+                            serverConfig.getRawConfig().server
+                                .internal_hostname,
+                            serverConfig.getRawConfig().flags
+                                ?.allow_local_site_internal_targets
                         );
                         if (localTargetError) {
                             throw new Error(
