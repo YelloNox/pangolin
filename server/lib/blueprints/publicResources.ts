@@ -114,7 +114,8 @@ export async function updatePublicResources(
         async function createTarget( // reusable function to create a target
             resourceId: number,
             targetData: TargetData,
-            resourceName: string
+            resourceName: string,
+            mode: string | undefined
         ) {
             const targetSiteId = targetData.site;
             let site: Partial<Site> | undefined;
@@ -192,7 +193,7 @@ export async function updatePublicResources(
                     resourceId: resourceId,
                     siteId: site.siteId!,
                     ip: targetData.hostname,
-                    mode: resourceData.mode as Target["mode"],
+                    mode: mode as Target["mode"],
                     method: targetData.method,
                     port: targetData.port,
                     enabled: targetData.enabled,
@@ -810,6 +811,10 @@ export async function updatePublicResources(
                 .where(eq(targets.resourceId, existingResource.resourceId))
                 .orderBy(asc(targets.targetId));
 
+            // A targets-only blueprint (e.g. Docker labels that only set
+            // targets) has no mode, so use the existing resource's mode.
+            const targetMode = resourceData.mode ?? existingResource.mode;
+
             // Create new targets
             for (const [index, targetData] of resourceData.targets.entries()) {
                 if (
@@ -893,7 +898,7 @@ export async function updatePublicResources(
                             siteId: site.siteId,
                             ip: targetData.hostname,
                             method:
-                                resourceData.mode == "http" // the other types of ssh, rdp, and vnc use the browser gateway targets and not this one so this is okay
+                                targetMode == "http" // the other types of ssh, rdp, and vnc use the browser gateway targets and not this one so this is okay
                                     ? (targetData.method ?? null)
                                     : null,
                             port: targetData.port,
@@ -915,7 +920,7 @@ export async function updatePublicResources(
                             rewritePathType:
                                 targetData["rewrite-match"] ?? null,
                             priority: targetData.priority,
-                            mode: resourceData.mode as Target["mode"]
+                            mode: targetMode as Target["mode"]
                         })
                         .where(eq(targets.targetId, existingTarget.targetId))
                         .returning();
@@ -1040,7 +1045,8 @@ export async function updatePublicResources(
                     await createTarget(
                         existingResource.resourceId,
                         targetData,
-                        existingResource.name
+                        existingResource.name,
+                        targetMode
                     );
                 }
             }
@@ -1578,7 +1584,8 @@ export async function updatePublicResources(
                 await createTarget(
                     newResource.resourceId,
                     targetData,
-                    newResource.name
+                    newResource.name,
+                    resourceData.mode
                 );
             }
 
