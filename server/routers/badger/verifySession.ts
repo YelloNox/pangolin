@@ -61,6 +61,8 @@ import {
     type ClientErrorResponse
 } from "@server/lib/aiGatewayAuthError";
 import { resolveAiCapabilityFromPath } from "@server/lib/aiCapabilities";
+import { renderErrorPage } from "@server/lib/errorPages";
+import { getErrorPageBranding } from "#dynamic/lib/errorPages/branding";
 import { verifyPassword } from "@server/auth/password";
 import {
     checkOrgAccessPolicy,
@@ -284,7 +286,7 @@ export async function verifyResourceSession(
                 //     parsedBody.data
                 // );
 
-                return notAllowed(res);
+                return blockedWithErrorPage(res, 404, parsedBody.data, clientIp, ipCC);
             }
 
             resourceData = result;
@@ -320,7 +322,7 @@ export async function verifyResourceSession(
             //     parsedBody.data
             // );
 
-            return notAllowed(res);
+            return blockedWithErrorPage(res, 404, parsedBody.data, clientIp, ipCC);
         }
 
         const { blockAccess, mode } = resource;
@@ -342,7 +344,7 @@ export async function verifyResourceSession(
                 parsedBody.data
             );
 
-            return notAllowed(res);
+            return blockedWithErrorPage(res, 403, parsedBody.data, clientIp, ipCC);
         }
 
         // check the rules
@@ -386,7 +388,7 @@ export async function verifyResourceSession(
                     parsedBody.data
                 );
 
-                return notAllowed(res);
+                return blockedWithErrorPage(res, 403, parsedBody.data, clientIp, ipCC);
             } else if (action == "PASS") {
                 logger.debug(
                     "Resource passed by rule, continuing to auth checks"
@@ -1240,6 +1242,36 @@ async function getLoginEndpoint(orgId: string | undefined): Promise<string> {
     return endpoint;
 }
 
+async function blockedWithErrorPage(
+    res: Response,
+    code: 403 | 404,
+    request: Pick<
+        VerifyResourceSessionSchema,
+        "host" | "path" | "method" | "headers"
+    >,
+    clientIp: string | undefined,
+    countryCode: string | undefined
+) {
+    if (
+        config.getRawConfig().flags?.disable_error_pages ||
+        isProgrammaticApiRequest(request.path, request.method, request.headers)
+    ) {
+        return notAllowed(res);
+    }
+
+    return notAllowedWithClientError(res, {
+        statusCode: code,
+        contentType: "text/html; charset=utf-8",
+        body: renderErrorPage(code, {
+            host: request.host,
+            path: request.path,
+            clientIp,
+            countryCode,
+            branding: await getErrorPageBranding()
+        })
+    });
+}
+
 async function notAllowed(
     res: Response,
     redirectPath?: string,
@@ -1752,7 +1784,11 @@ async function checkRules(
         } else if (
             path &&
             rule.match == "PATH" &&
-            isPathAllowed(rule.value, path)
+            isPathAllowed(
+                rule.value,
+                path,
+                rule.action === "ACCEPT" ? "all" : "any"
+            )
         ) {
             return rule.action as any;
         } else if (
